@@ -1,0 +1,14 @@
+---
+description: go-i18n 库修改约定（JSON 文案引擎，回退语义是契约）
+globs:
+  - "go-i18n/**/*"
+---
+
+# go-i18n
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 入口 `NewEngine(cfg)`；Config 注入 dir/default_lang。
+- locale → default_lang → key 回退语义 = go-app-kit errcode 依赖契约，变更走 major。
+- 不做热加载（监听归 go-nacos）；无 viper/env/Fatal/单例。
+- 测试用临时目录 fixture；变更 → CHANGELOG + 提醒打 tag。

@@ -1,6 +1,7 @@
 package i18n
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -59,5 +60,31 @@ func TestNewEngine_InvalidDefaultLang(t *testing.T) {
 	}
 	if eng != nil {
 		t.Fatal("engine must be nil on error")
+	}
+}
+
+func TestEngine_Reload(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "en.json")
+	if err := os.WriteFile(path, []byte(`[{"id":"greet","translation":"hi"}]`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	eng, err := NewEngine(Config{Dir: dir, DefaultLang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := eng.NewLocalizer("en").Localize(&goi18n.LocalizeConfig{MessageID: "greet"})
+	if err != nil || msg != "hi" {
+		t.Fatalf("before reload: %q %v", msg, err)
+	}
+	if err := os.WriteFile(path, []byte(`[{"id":"greet","translation":"hello"}]`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	msg, err = eng.NewLocalizer("en").Localize(&goi18n.LocalizeConfig{MessageID: "greet"})
+	if err != nil || msg != "hello" {
+		t.Fatalf("after reload: %q %v", msg, err)
 	}
 }

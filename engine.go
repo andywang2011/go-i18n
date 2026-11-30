@@ -1,10 +1,12 @@
 package i18n
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"sync"
 
 	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
@@ -12,8 +14,11 @@ import (
 
 // Engine wraps a go-i18n bundle.
 type Engine struct {
+	mu          sync.RWMutex
 	Bundle      *goi18n.Bundle
 	defaultLang string
+	dir         string
+	tag         language.Tag
 }
 
 // NewEngine creates an Engine from Config.
@@ -29,11 +34,24 @@ func NewEngine(cfg Config) (*Engine, error) {
 		}
 		tag = t
 	}
+	bundle, err := loadBundle(cfg.Dir, tag)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Engine{
+		Bundle:      bundle,
+		defaultLang: tag.String(),
+		dir:         cfg.Dir,
+		tag:         tag,
+	}, nil
+}
+
+func loadBundle(dir string, tag language.Tag) (*goi18n.Bundle, error) {
 	bundle := goi18n.NewBundle(tag)
-	defLang := tag.String()
 	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
 
-	err := filepath.WalkDir(cfg.Dir, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -46,14 +64,37 @@ func NewEngine(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("i18n load messages: %w", err)
 	}
+	return bundle, nil
+}
 
-	return &Engine{
-		Bundle:      bundle,
-		defaultLang: defLang,
-	}, nil
+// Reload re-walks the configured JSON directory and replaces the in-memory
+// bundle. Concurrent NewLocalizer callers see either the old or new bundle;
+// an optional lock serializes Reload against itself.
+func (e *Engine) Reload(ctx context.Context) error {
+	if e == nil {
+		return fmt.Errorf("i18n: engine is nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	bundle, err := loadBundle(e.dir, e.tag)
+	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	e.Bundle = bundle
+	e.mu.Unlock()
+	return nil
 }
 
 // NewLocalizer returns a per-request localizer.
 func (e *Engine) NewLocalizer(lang string) *goi18n.Localizer {
-	return goi18n.NewLocalizer(e.Bundle, lang, e.defaultLang)
+	e.mu.RLock()
+	bundle := e.Bundle
+	def := e.defaultLang
+	e.mu.RUnlock()
+	return goi18n.NewLocalizer(bundle, lang, def)
 }

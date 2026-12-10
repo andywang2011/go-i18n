@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	goi18n "github.com/nicksnyder/go-i18n/v2/i18n"
+	"go.yaml.in/yaml/v3"
 	"golang.org/x/text/language"
 )
 
@@ -50,12 +51,14 @@ func NewEngine(cfg Config) (*Engine, error) {
 func loadBundle(dir string, tag language.Tag) (*goi18n.Bundle, error) {
 	bundle := goi18n.NewBundle(tag)
 	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
+	bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
+	bundle.RegisterUnmarshalFunc("yml", yaml.Unmarshal)
 
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || filepath.Ext(path) != ".json" {
+		if ext := filepath.Ext(path); d.IsDir() || (ext != ".json" && ext != ".yaml" && ext != ".yml") {
 			return nil
 		}
 		_, err = bundle.LoadMessageFile(path)
@@ -67,7 +70,7 @@ func loadBundle(dir string, tag language.Tag) (*goi18n.Bundle, error) {
 	return bundle, nil
 }
 
-// Reload re-walks the configured JSON directory and replaces the in-memory
+// Reload re-walks the configured message directory and replaces the in-memory
 // bundle. Concurrent NewLocalizer callers see either the old or new bundle;
 // an optional lock serializes Reload against itself.
 func (e *Engine) Reload(ctx context.Context) error {

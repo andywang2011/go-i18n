@@ -5,7 +5,7 @@ Load JSON message bundles for [nicksnyder/go-i18n](https://github.com/nicksnyder
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-i18n@v0.1.0
+go get github.com/andywang2011/go-i18n@latest
 ```
 
 ## Quick start

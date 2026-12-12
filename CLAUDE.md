@@ -23,6 +23,8 @@ go doc .
 | `NewEngine(cfg Config) (*Engine, error)` | 加载 `i18n.dir` 下 JSON 文案；调用方注入 Config |
 | `engine.go` | 翻译查找（locale → fallback） |
 
+- 子包 `locale`：context 语言 tag + Accept-Language 解析（原 go-app-kit/locale，仅标准库）。
+
 ## 设计约束（doc.go 为事实源）
 
 - 调用方注入 `Config`（dir/default_lang）；无 viper / 不读环境变量 / 无 `Fatal` / 无包级单例。
@@ -37,4 +39,4 @@ go doc .
 
 ## 文档索引
 
-[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · [examples/](examples/) · [../docs/GO_LIBS.md](../docs/GO_LIBS.md)
+[doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · [../docs/GO_LIBS.md](../docs/GO_LIBS.md)

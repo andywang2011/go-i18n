@@ -49,9 +49,7 @@ fmt.Println(msg)
 
 ## Examples
 
-```bash
-cd go-i18n/examples && go run .
-```
+Runnable examples are in `example_test.go` and render on pkg.go.dev. The `locale` subpackage stores a language tag on the request context and parses `Accept-Language`; see `locale/doc.go`.
 
 ## License
 

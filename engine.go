@@ -15,7 +15,10 @@ import (
 
 // Engine wraps a go-i18n bundle.
 type Engine struct {
-	mu          sync.RWMutex
+	mu sync.RWMutex
+	// Bundle is the current message bundle. Reload replaces it under a lock
+	// that direct readers of this field do not take, so read it only before
+	// calling Reload concurrently, or better, use NewLocalizer / CurrentBundle.
 	Bundle      *goi18n.Bundle
 	defaultLang string
 	dir         string
@@ -91,6 +94,14 @@ func (e *Engine) Reload(ctx context.Context) error {
 	e.Bundle = bundle
 	e.mu.Unlock()
 	return nil
+}
+
+// CurrentBundle returns the bundle in use; unlike the Bundle field it is safe
+// to call while Reload runs.
+func (e *Engine) CurrentBundle() *goi18n.Bundle {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return e.Bundle
 }
 
 // NewLocalizer returns a per-request localizer.

@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `locale.ParseAcceptLanguage` parses at most the first 1024 bytes of the header. Servers accept headers up to 1 MiB, which would be split and sorted on every request.
+
+### Fixed
+
+- `ParseAcceptLanguage` accepts `zh_CN` style tags (underscore) as sent by some clients.
+- `Config.Validate` errors name the directory and the problem (`dir "x": no such file`, `dir is required`) and still match `os.ErrInvalid` / `os.ErrNotExist` with `errors.Is`.
+
+### Added
+
+- `Engine.CurrentBundle()`: reads the bundle under the lock that `Reload` takes. The exported `Bundle` field cannot be, and its doc now says so.
+
 ## [0.3.1] - 2026-12-12
 
 ## [0.3.0] - 2026-12-12

@@ -41,7 +41,15 @@ func FromContext(ctx context.Context) string {
 // Accept-Language header (or bare language code). Matching is case-insensitive
 // on the primary subtag (e.g. "zh-CN" → "zh"). When supported is empty,
 // DefaultSupported is used. Fallback is DefaultLocale.
+// maxAcceptLanguageLen bounds the header that is parsed. Real headers are a
+// few dozen bytes; an attacker-sized one (servers allow up to 1 MiB) would
+// otherwise be split and sorted on every request.
+const maxAcceptLanguageLen = 1024
+
 func ParseAcceptLanguage(header string, supported ...string) string {
+	if len(header) > maxAcceptLanguageLen {
+		header = header[:maxAcceptLanguageLen]
+	}
 	tags := supported
 	if len(tags) == 0 {
 		tags = DefaultSupported
@@ -59,6 +67,7 @@ func ParseAcceptLanguage(header string, supported ...string) string {
 	}
 
 	for _, part := range byQuality(header) {
+		part = strings.ReplaceAll(part, "_", "-") // zh_CN as sent by some clients
 		primary := part
 		if i := strings.IndexByte(part, '-'); i >= 0 {
 			primary = part[:i]

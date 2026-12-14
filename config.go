@@ -30,14 +30,14 @@ func ConfigDefault() Config { return DefaultConfig() }
 // DefaultLang is a well-formed BCP 47 tag.
 func (c Config) Validate() error {
 	if c.Dir == "" {
-		return os.ErrInvalid
+		return fmt.Errorf("dir is required: %w", os.ErrInvalid)
 	}
 	info, err := os.Stat(c.Dir)
 	if err != nil {
-		return err
+		return fmt.Errorf("dir %q: %w", c.Dir, err)
 	}
 	if !info.IsDir() {
-		return os.ErrInvalid
+		return fmt.Errorf("dir %q is not a directory: %w", c.Dir, os.ErrInvalid)
 	}
 	if c.DefaultLang != "" {
 		if _, err := language.Parse(c.DefaultLang); err != nil {

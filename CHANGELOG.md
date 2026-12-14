@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Changed (breaking)
 
 - The exported field `Engine.Bundle` is removed; `Reload` replaced it under a lock readers of the field did not take. Use `CurrentBundle()` (or `NewLocalizer`).

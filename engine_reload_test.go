@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -58,4 +59,46 @@ func TestAcceptLanguageIsBoundedAndTolerant(t *testing.T) {
 	if got := locale.ParseAcceptLanguage("ja;q=0.9, ko;q=0.1"); got != "ja" {
 		t.Fatalf("normal header broken: %q", got)
 	}
+}
+
+func TestLoadRefusesNonRegularAndOversizedFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "en.json"), []byte(`{"hi":"Hi"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewEngine(Config{Dir: dir, DefaultLang: "en"}); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "secret.json")
+	_ = os.WriteFile(outside, []byte(`{}`), 0o600)
+	if err := os.Symlink(outside, filepath.Join(dir, "link.json")); err == nil {
+		if _, err := NewEngine(Config{Dir: dir}); err == nil {
+			t.Fatal("a symlinked message file was loaded")
+		}
+		_ = os.Remove(filepath.Join(dir, "link.json"))
+	}
+	big := make([]byte, maxMessageFileBytes+1)
+	_ = os.WriteFile(filepath.Join(dir, "big.json"), big, 0o600)
+	if _, err := NewEngine(Config{Dir: dir}); err == nil {
+		t.Fatal("an oversized message file was loaded")
+	}
+}
+
+func TestReloadKeepsTheOldBundleOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "en.json"), []byte(`{"hi":"Hi"}`), 0o600)
+	e, err := NewEngine(Config{Dir: dir, DefaultLang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := e.CurrentBundle()
+	_ = os.WriteFile(filepath.Join(dir, "bad.json"), []byte(`{not json`), 0o600)
+	if err := e.Reload(context.Background()); err == nil {
+		t.Fatal("expected error")
+	}
+	if e.CurrentBundle() != before {
+		t.Fatal("a failed reload replaced the bundle")
+	}
+	long := strings.Repeat("en,", 100000)
+	_ = e.NewLocalizer(long) // must not parse megabytes
 }

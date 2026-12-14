@@ -21,7 +21,7 @@ func TestNewEngine(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewEngine err = %v", err)
 	}
-	if engine.Bundle == nil {
+	if engine.CurrentBundle() == nil {
 		t.Fatal("Bundle is nil")
 	}
 	loc := engine.NewLocalizer("zh")

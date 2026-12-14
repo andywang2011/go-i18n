@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- The exported field `Engine.Bundle` is removed; `Reload` replaced it under a lock readers of the field did not take. Use `CurrentBundle()` (or `NewLocalizer`).
+
+### Security
+
+- Message files must be regular files (a symlink could point outside `Dir`, a FIFO would block the load) and at most 8 MiB.
+- `NewLocalizer` cuts its language argument to 1 KiB before parsing.
+- `Reload(nil)` no longer panics.
+
 ### Security
 
 - `locale.ParseAcceptLanguage` parses at most the first 1024 bytes of the header. Servers accept headers up to 1 MiB, which would be split and sorted on every request.

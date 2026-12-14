@@ -13,13 +13,18 @@ import (
 	"golang.org/x/text/language"
 )
 
+const (
+	// maxLangLen bounds the language list handed to the localizer.
+	maxLangLen = 1024
+	// maxMessageFileBytes bounds one message file; a catalogue is text, so a
+	// larger file is a mistake or an attack, not a translation.
+	maxMessageFileBytes = 8 << 20
+)
+
 // Engine wraps a go-i18n bundle.
 type Engine struct {
-	mu sync.RWMutex
-	// Bundle is the current message bundle. Reload replaces it under a lock
-	// that direct readers of this field do not take, so read it only before
-	// calling Reload concurrently, or better, use NewLocalizer / CurrentBundle.
-	Bundle      *goi18n.Bundle
+	mu          sync.RWMutex
+	bundle      *goi18n.Bundle
 	defaultLang string
 	dir         string
 	tag         language.Tag
@@ -44,7 +49,7 @@ func NewEngine(cfg Config) (*Engine, error) {
 	}
 
 	return &Engine{
-		Bundle:      bundle,
+		bundle:      bundle,
 		defaultLang: tag.String(),
 		dir:         cfg.Dir,
 		tag:         tag,
@@ -64,6 +69,18 @@ func loadBundle(dir string, tag language.Tag) (*goi18n.Bundle, error) {
 		if ext := filepath.Ext(path); d.IsDir() || (ext != ".json" && ext != ".yaml" && ext != ".yml") {
 			return nil
 		}
+		// Only regular files: a symlink could point outside Dir, and a FIFO or
+		// device would block the load forever.
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", path)
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if info.Size() > maxMessageFileBytes {
+			return fmt.Errorf("%s is larger than %d bytes", path, maxMessageFileBytes)
+		}
 		_, err = bundle.LoadMessageFile(path)
 		return err
 	})
@@ -74,11 +91,14 @@ func loadBundle(dir string, tag language.Tag) (*goi18n.Bundle, error) {
 }
 
 // Reload re-walks the configured message directory and replaces the in-memory
-// bundle. Concurrent NewLocalizer callers see either the old or new bundle;
-// an optional lock serializes Reload against itself.
-func (e *Engine) Reload(ctx context.Context) error {
+// bundle. Concurrent NewLocalizer callers see either the old or the new bundle;
+// when loading fails the old bundle stays in use.
+func (e *Engine) Reload(ctx context.Context) error { //nolint:contextcheck // a nil ctx from legacy callers is tolerated and replaced by Background
 	if e == nil {
 		return fmt.Errorf("i18n: engine is nil")
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
 		return err
@@ -91,7 +111,7 @@ func (e *Engine) Reload(ctx context.Context) error {
 		return err
 	}
 	e.mu.Lock()
-	e.Bundle = bundle
+	e.bundle = bundle
 	e.mu.Unlock()
 	return nil
 }
@@ -101,13 +121,19 @@ func (e *Engine) Reload(ctx context.Context) error {
 func (e *Engine) CurrentBundle() *goi18n.Bundle {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	return e.Bundle
+	return e.bundle
 }
 
 // NewLocalizer returns a per-request localizer.
+//
+// lang is untrusted input in practice (an Accept-Language header), so it is cut
+// to maxLangLen bytes before it is parsed.
 func (e *Engine) NewLocalizer(lang string) *goi18n.Localizer {
+	if len(lang) > maxLangLen {
+		lang = lang[:maxLangLen]
+	}
 	e.mu.RLock()
-	bundle := e.Bundle
+	bundle := e.bundle
 	def := e.defaultLang
 	e.mu.RUnlock()
 	return goi18n.NewLocalizer(bundle, lang, def)

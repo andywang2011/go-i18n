@@ -37,15 +37,15 @@ func FromContext(ctx context.Context) string {
 	return DefaultLocale
 }
 
-// ParseAcceptLanguage returns the supported language tag with the highest q in an
-// Accept-Language header (or bare language code). Matching is case-insensitive
-// on the primary subtag (e.g. "zh-CN" → "zh"). When supported is empty,
-// DefaultSupported is used. Fallback is DefaultLocale.
 // maxAcceptLanguageLen bounds the header that is parsed. Real headers are a
 // few dozen bytes; an attacker-sized one (servers allow up to 1 MiB) would
 // otherwise be split and sorted on every request.
 const maxAcceptLanguageLen = 1024
 
+// ParseAcceptLanguage returns the supported language tag with the highest q in an
+// Accept-Language header (or bare language code). Matching is case-insensitive
+// on the primary subtag (e.g. "zh-CN" → "zh"). When supported is empty,
+// DefaultSupported is used. Fallback is DefaultLocale.
 func ParseAcceptLanguage(header string, supported ...string) string {
 	if len(header) > maxAcceptLanguageLen {
 		header = header[:maxAcceptLanguageLen]

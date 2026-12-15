@@ -7,7 +7,7 @@
 
 - 独立 module `github.com/andywang2011/go-i18n`：基于 nicksnyder/go-i18n 的 JSON 文案加载引擎。
 - 不依赖其他 go-*；消费方：go-app-kit（errcode 消息）、demo API（`i18n.dir` / `Language` header 回退 `default_lang`）。
-- 已发布 v0.2.0。
+- 版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 

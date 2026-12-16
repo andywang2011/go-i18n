@@ -38,7 +38,7 @@ go doc .
 - A change to the public API or to the fallback lookup semantics goes in the CHANGELOG, then ask the maintainer to tag; a breaking one takes a major version.
 - Do not touch the application side's `go.mod` and do not add a `replace`.
 - Tests: write JSON fixtures into a temporary directory, covering a missing key, language fallback, and a malformed file.
-- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
+- The README has exactly four sections (Install / Quick start / Examples / License). The Quick start shows how an application actually calls the library and must contain no test scaffolding (no `httptest`, no fake server, no recorder); `example_test.go` carries the compiled proof, and the two no longer have to match word for word. Every exported identifier carries English godoc.
 
 ## Document index
 

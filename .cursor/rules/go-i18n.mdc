@@ -6,7 +6,7 @@ globs:
 
 # go-i18n
 
-Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - Entry point `NewEngine(cfg)`; the caller injects `dir` and `default_lang` through Config.
 - The lookup order (locale, then `default_lang`, then the key verbatim) is a contract that go-app-kit's errcode depends on; a change goes through a major version.

@@ -6,25 +6,26 @@ description: >-
   found. Not for adding app translation files or errcode message work.
 ---
 
-# go-i18n 库开发
+# Working on the go-i18n library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- fallback 查找语义（locale → default_lang → key 原样）是 go-app-kit errcode 的依赖契约，变更 = 破坏性 → CHANGELOG + major。
-- 不做热加载/文件监听（职责在 go-nacos）；无 viper/env/Fatal/单例。
-- 提醒人打 tag；不碰应用侧 go.mod。
+- The fallback lookup order (locale, then `default_lang`, then the key verbatim) is a contract that go-app-kit's errcode depends on. Changing it is breaking: CHANGELOG plus a major version.
+- No hot reloading and no file watching here; that belongs to go-nacos. No viper, no environment reads, no Fatal, no singletons.
+- Ask the maintainer to tag; do not touch the application side's `go.mod`.
 
-## 流程
+## Procedure
 
-1. 读 [doc.go](../../../doc.go) + `go doc .`。
-2. 实现 + 测试（临时目录 fixture：缺失 key/回退/坏 JSON）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md。
-4. `go build ./... && go test ./...`。
-5. 提醒打 tag。
+1. Read [doc.go](../../../doc.go) and `go doc .`.
+2. Implement, with tests using fixtures in a temporary directory: a missing key, fallback, and malformed JSON.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step.
+4. Run `go build ./... && go test ./...`.
+5. Ask the maintainer to tag.
 
 ## Done checklist
 
-- [ ] 回退语义变更已标注并评估 kit 影响
-- [ ] CHANGELOG / example 已同步；已提醒打 tag
+- [ ] A change to the fallback semantics is flagged and its effect on the kit assessed
+- [ ] CHANGELOG and examples are in step, and a tag has been requested

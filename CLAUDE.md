@@ -1,13 +1,16 @@
-# go-i18n AI 开发上下文
+# go-i18n AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 独立 module `github.com/andywang2011/go-i18n`：基于 nicksnyder/go-i18n 的 JSON 文案加载引擎。
-- 不依赖其他 go-*；消费方：go-app-kit（errcode 消息）、demo API（`i18n.dir` / `Language` header 回退 `default_lang`）。
-- 版本以 `git tag` / CHANGELOG 为准。
+- Standalone module `github.com/andywang2011/go-i18n`: a JSON message-bundle loading engine built on nicksnyder/go-i18n.
+- Depends on no other go-*. Consumers: go-app-kit (errcode messages) and the demo APIs (`i18n.dir`, with the `Language` header falling back to `default_lang`).
+- `git tag` and the CHANGELOG are authoritative for versions.
 
 ## Commands
 
@@ -16,27 +19,27 @@ go build ./... && go test ./...
 go doc .
 ```
 
-## API 概览（详见 doc.go / README）
+## API overview (see doc.go / README for detail)
 
-| 入口 | 说明 |
+| Entry point | Notes |
 |---|---|
-| `NewEngine(cfg Config) (*Engine, error)` | 加载 `i18n.dir` 下 JSON 文案；调用方注入 Config |
-| `engine.go` | 翻译查找（locale → fallback） |
+| `NewEngine(cfg Config) (*Engine, error)` | Loads the JSON messages under `i18n.dir`; the caller injects Config |
+| `engine.go` | Translation lookup (locale then fallback) |
 
-- 子包 `locale`：context 语言 tag + Accept-Language 解析（原 go-app-kit/locale，仅标准库）。
+- Subpackage `locale`: the context language tag and Accept-Language parsing (formerly `go-app-kit/locale`; standard library only).
 
-## 设计约束（doc.go 为事实源）
+## Design constraints (doc.go is the source of truth)
 
-- 调用方注入 `Config`（dir/default_lang）；无 viper / 不读环境变量 / 无 `Fatal` / 无包级单例。
-- 文案文件归调用方维护；库不做热加载（监听在 go-nacos，职责分离）。
+- The caller injects `Config` (`dir`, `default_lang`). No viper, no environment reads, no `Fatal`, no package-level singletons.
+- Message files are the caller's to maintain. The library does no hot reloading: watching belongs to go-nacos, which keeps the two concerns separate.
 
-## 改库规则
+## Rules for changing this library
 
-- 公共 API / fallback 查找语义变更 → CHANGELOG + 提醒人打 tag；破坏性 → major。
-- 不碰应用侧 go.mod、不加 replace。
-- 测试：临时目录写 JSON fixture，覆盖缺失 key/语言回退/坏文件格式。
-- README 仅四段；Quick start 与 `example_test.go` 逐字一致；导出标识符英文 godoc。
+- A change to the public API or to the fallback lookup semantics goes in the CHANGELOG, then ask the maintainer to tag; a breaking one takes a major version.
+- Do not touch the application side's `go.mod` and do not add a `replace`.
+- Tests: write JSON fixtures into a temporary directory, covering a missing key, language fallback, and a malformed file.
+- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
 
-## 文档索引
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`
